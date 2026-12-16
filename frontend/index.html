@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Wallets — Live Dashboard</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0f17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Wallets">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
 <style>
   :root{
     --bg:#0b0f17; --card:#141a26; --card2:#1a2233; --line:#26314a;
@@ -354,5 +362,6 @@ loadAll(false);
 loadAccount();
 setInterval(() => loadAll(false), 60000); // auto-refresh every 60 seconds
 </script>
+<script src="/pwa.js"></script>
 </body>
 </html>

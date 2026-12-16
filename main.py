@@ -67,8 +67,22 @@ ROUTES = {
     "/api/account": "account",
 }
 
-FRONTEND = Path(__file__).with_name("frontend") / "index.html"
-LOGIN_PAGE = Path(__file__).with_name("frontend") / "login.html"
+FRONTEND_DIR = Path(__file__).with_name("frontend")
+FRONTEND = FRONTEND_DIR / "index.html"
+LOGIN_PAGE = FRONTEND_DIR / "login.html"
+
+# Public PWA files (installable mobile app). No private data in these,
+# so they are served before login - the login page needs them too.
+STATIC_FILES = {
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+    "/pwa.js": ("pwa.js", "text/javascript; charset=utf-8"),
+    "/icons/icon-192.png": ("icons/icon-192.png", "image/png"),
+    "/icons/icon-512.png": ("icons/icon-512.png", "image/png"),
+    "/icons/maskable-512.png": ("icons/maskable-512.png", "image/png"),
+    "/icons/apple-touch-icon.png": ("icons/apple-touch-icon.png", "image/png"),
+    "/favicon.ico": ("icons/icon-192.png", "image/png"),
+}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -102,6 +116,25 @@ class Handler(BaseHTTPRequestHandler):
         self._cors()
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        return self.wfile.write(data)
+
+    def _static_file(self, path):
+        filename, content_type = STATIC_FILES[path]
+        file_path = FRONTEND_DIR / filename
+        if not file_path.exists():
+            return self._json(404, {"error": "not found"})
+        data = file_path.read_bytes()
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", content_type)
+        if path in ("/sw.js", "/manifest.webmanifest", "/pwa.js"):
+            self.send_header("Cache-Control", "no-cache")
+        else:
+            self.send_header("Cache-Control", "public, max-age=604800")
+        if path == "/sw.js":
+            self.send_header("Service-Worker-Allowed", "/")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         return self.wfile.write(data)
@@ -233,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/health":
             return self._json(200, {"ok": True, "mock": client.mock})
+        if path in STATIC_FILES:
+            return self._static_file(path)
         if path in ("/login", "/login.html"):
             if self._dashboard_authorized():
                 return self._redirect("/")
