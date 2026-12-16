@@ -55,6 +55,7 @@
   .empty{color:var(--muted);text-align:center;padding:28px}
   footer{color:var(--muted);font-size:12px;margin-top:18px}
   .actions{display:flex;gap:10px;align-items:center}
+  .logout-btn{background:var(--card);color:var(--text);border:1px solid var(--line)}
   .theme-btn{background:var(--card);color:var(--text);border:1px solid var(--line);width:42px;height:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
   .theme-btn svg{width:20px;height:20px}
   [data-theme="dark"] .icon-moon{display:none}
@@ -63,7 +64,7 @@
     .wrap{padding:14px 10px 32px}
     header{gap:10px}
     .actions{margin-left:auto}
-    #refreshBtn{padding:9px 12px}
+    #refreshBtn,#logoutBtn{padding:9px 12px}
     h1{font-size:20px}
     .cards{grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
     .card{padding:12px 14px;border-radius:12px}
@@ -97,6 +98,7 @@
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
       </button>
       <button id="refreshBtn" onclick="loadAll(true)">⟳ Refresh</button>
+      <button class="logout-btn" id="logoutBtn" onclick="logout()">Logout</button>
     </div>
   </header>
 
@@ -166,9 +168,15 @@ const pkr = n => n == null || isNaN(Number(n)) ? "—" : "PKR " + fmt(Math.round
 
 async function getJSON(path){
   const res = await fetch(API_BASE + path);
+  if(res.status === 401){ window.location.href = "/login"; throw new Error("Login required"); }
   const data = await res.json().catch(() => ({}));
   if(!res.ok) throw new Error(data.error || (path + " → HTTP " + res.status));
   return data;
+}
+
+async function logout(){
+  try{ await fetch(API_BASE + "/api/logout", {method:"POST"}); }catch(e){}
+  window.location.href = "/login";
 }
 
 function showError(msg){
@@ -239,6 +247,7 @@ async function loadAll(manual){
 
 async function postJSON(path, body){
   const res = await fetch(API_BASE + path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  if(res.status === 401){ window.location.href = "/login"; throw new Error("Login required"); }
   const data = await res.json().catch(() => ({}));
   if(!res.ok) throw new Error(data.error || (path + " → HTTP " + res.status));
   return data;

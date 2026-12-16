@@ -14,3 +14,4 @@ services:
       # Set these in Render dashboard (never in GitHub):
       # TARSPAY_USERNAME, TARSPAY_PASSWORD, TARSPAY_GA_SECRET
       # SHEET_LINKS, APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN
+      # DASHBOARD_PASSWORD (frontend /login page; user defaults to zain)
