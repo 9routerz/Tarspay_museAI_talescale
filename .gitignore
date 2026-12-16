@@ -1,0 +1,9 @@
+# Secrets — NEVER push these to GitHub
+.env
+sheets_settings.json
+
+# Logs and generated files
+backend.log
+logs/
+__pycache__/
+*.pyc
