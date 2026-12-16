@@ -153,7 +153,8 @@ class Handler(BaseHTTPRequestHandler):
             # Add client sheet reference (e.g. Waqar JC-B) to each row.
             for row in result.get("wallets", []) + result.get("records", []):
                 row["sheet_name"] = sheets_sync.sheet_name_for(row.get("wallet_number"))
-                total = sheets_sync.total_limit_for(row.get("wallet_number"))
+                # Sheet Total Limit if matched; blank/unmatched = default 2M.
+                total = sheets_sync.total_limit_for(row.get("wallet_number")) or 2000000
                 if total:
                     received = float(row.get("received_this_month") or 0)
                     row["total_limit"] = total
