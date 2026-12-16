@@ -32,15 +32,16 @@ function doPost(e) {
     var report = [];
     (body.spreadsheet_ids || []).forEach(function (id) {
       var ss = SpreadsheetApp.openById(id);
-      var updated = 0, matched = 0, matchedWallets = [];
+      var updated = 0, matched = 0, matchedWallets = [], matchedDetails = [];
       ss.getSheets().forEach(function (sheet) {
         var r = syncSheet(sheet, wallets);
         updated += r.updated; matched += r.matched;
         (r.wallets || []).forEach(function (n) {
           if (matchedWallets.indexOf(n) === -1) matchedWallets.push(n);
         });
+        (r.details || []).forEach(function (d) { matchedDetails.push(d); });
       });
-      report.push({ sheet: ss.getName(), matched: matched, updated_rows: updated, wallets: matchedWallets });
+      report.push({ sheet: ss.getName(), matched: matched, updated_rows: updated, wallets: matchedWallets, details: matchedDetails });
     });
     return json({ ok: true, report: report });
   } catch (err) {
@@ -57,7 +58,8 @@ function syncSheet(sheet, wallets) {
   var colAccount = headers.indexOf("Account Number");
   if (colAccount === -1) return { matched: 0, updated: 0 };
   var colStatus = headers.indexOf("Status");
-  var colUsed = headers.indexOf("Used Limit");
+  var colUsed = headers.indexOf("Total Limit");
+  if (colUsed === -1) colUsed = headers.indexOf("Used Limit");
 
   // Ensure Limit Remaining + % Used right after Used Limit
   var colRemaining = headers.indexOf("Limit Remaining");
@@ -79,7 +81,7 @@ function syncSheet(sheet, wallets) {
     }
   });
 
-  var matched = 0, updated = 0, matchedWallets = [];
+  var matched = 0, updated = 0, matchedWallets = [], matchedDetails = [];
   Object.keys(rowsByNumber).forEach(function (num) {
     var idxs = rowsByNumber[num];
     // Zain's rule: ONLY Online status rows are updated. No Online row = skip.
@@ -95,17 +97,21 @@ function syncSheet(sheet, wallets) {
     matched++;
     matchedWallets.push(String(wallets[num].wallet_number));
     var w = wallets[num];
-    var limit = Number(w.monthly_limit) || 2000000;
+    // Real total limit comes from the sheet's "Total Limit" column,
+    // NOT from Tarspay (its 2,000,000 is not the real card limit).
+    var sheetTotalLimit = colUsed !== -1
+      ? Number(String(data[chosen][colUsed]).replace(/[^0-9.]/g, "")) : 0;
+    var limit = sheetTotalLimit > 0 ? sheetTotalLimit : (Number(w.monthly_limit) || 2000000);
     var received = Number(w.received_this_month) || 0;
-    var remaining = w.remaining_limit_this_month != null
-      ? Number(w.remaining_limit_this_month) : limit - received;
+    var remaining = limit - received;
     var pct = limit > 0 ? received / limit : 0;
+    matchedDetails.push({ wallet_number: String(w.wallet_number), total_limit: limit });
     var sheetRow = chosen + 2;
     sheet.getRange(sheetRow, colRemaining + 1).setValue(remaining).setNumberFormat("#,##0");
     sheet.getRange(sheetRow, colPct + 1).setValue(pct).setNumberFormat("0.0%");
     updated++;
   });
-  return { matched: matched, updated: updated, wallets: matchedWallets };
+  return { matched: matched, updated: updated, wallets: matchedWallets, details: matchedDetails };
 }
 
 function normalizeNumber(v) {

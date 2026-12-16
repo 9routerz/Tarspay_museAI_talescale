@@ -32,6 +32,7 @@ SYNC_INTERVAL = 60  # seconds
 _lock = threading.Lock()
 _status = {"last_sync_at": None, "last_result": None, "last_error": None, "running": False}
 _wallet_sheets = {}  # normalized wallet number -> [sheet names], from last sync
+_wallet_total_limits = {}  # normalized wallet number -> real Total Limit from sheet
 
 
 def normalize_number(v):
@@ -41,6 +42,11 @@ def normalize_number(v):
     if d.startswith("01"):
         d = "03" + d[2:]
     return d
+
+
+def total_limit_for(wallet_number):
+    """Real Total Limit from the client sheet (not Tarspay's 2,000,000)."""
+    return _wallet_total_limits.get(normalize_number(wallet_number))
 
 
 def sheet_name_for(wallet_number):
@@ -148,10 +154,19 @@ def sync_once(client, mappers):
             names = mapping.setdefault(normalize_number(num), [])
             if entry.get("sheet") and entry["sheet"] not in names:
                 names.append(entry["sheet"])
+    limits = {}
+    for entry in result.get("report", []):
+        for d in entry.get("details", []):
+            try:
+                limits[normalize_number(d.get("wallet_number"))] = float(d.get("total_limit"))
+            except (TypeError, ValueError):
+                pass
     if mapping:
         with _lock:
             _wallet_sheets.clear()
             _wallet_sheets.update(mapping)
+            _wallet_total_limits.clear()
+            _wallet_total_limits.update(limits)
     return result
 
 

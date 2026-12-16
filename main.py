@@ -153,6 +153,13 @@ class Handler(BaseHTTPRequestHandler):
             # Add client sheet reference (e.g. Waqar JC-B) to each row.
             for row in result.get("wallets", []) + result.get("records", []):
                 row["sheet_name"] = sheets_sync.sheet_name_for(row.get("wallet_number"))
+                total = sheets_sync.total_limit_for(row.get("wallet_number"))
+                if total:
+                    received = float(row.get("received_this_month") or 0)
+                    row["total_limit"] = total
+                    row["monthly_limit"] = total
+                    row["remaining_limit_this_month"] = total - received
+                    row["percent_used"] = round(received / total * 100, 1) if total else None
             return self._json(200, result)
         except TarspayError as e:
             return self._json(502, {"error": str(e)})

@@ -122,10 +122,11 @@
       <thead><tr>
         <th>Wallet number</th><th>Type</th><th>Status</th>
         <th class="num">Received this month</th>
+        <th class="num">Total limit</th>
         <th class="num">Remaining limit</th>
         <th>Limit progress</th><th>Sheet</th>
       </tr></thead>
-      <tbody id="rows"><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
+      <tbody id="rows"><tr><td class="empty" colspan="8">Loading…</td></tr></tbody>
     </table>
   </div>
 
@@ -192,12 +193,13 @@ function renderWallets(){
       <td data-label="Type">${shortType(w.wallet_type)}</td>
       <td data-label="Status"><span class="pill ${on ? "on" : "off"}">${on ? "● Online" : esc(w.status)}</span></td>
       <td class="num" data-label="Received">${fmt(w.received_this_month)}</td>
+      <td class="num" data-label="Total limit">${fmt(w.total_limit ?? w.monthly_limit)}</td>
       <td class="num" data-label="Remaining">${fmt(w.remaining_limit_this_month)}</td>
       <td data-label="Limit progress"><div><div class="bar ${usedPct >= 90 ? "hot" : ""}"><i style="width:${usedPct.toFixed(1)}%"></i></div>
           <div class="pct">${usedPct.toFixed(1)}% of ${fmt(limit)} used</div></td>
       <td data-label="Sheet">${w.sheet_name ? `<span class="pill on">${esc(w.sheet_name)}</span>` : "—"}</td>
     </tr>`;
-  }).join("") : `<tr><td class="empty" colspan="7">Koi wallet match nahi hua.</td></tr>`;
+  }).join("") : `<tr><td class="empty" colspan="8">Koi wallet match nahi hua.</td></tr>`;
 }
 
 async function loadWallets(){
