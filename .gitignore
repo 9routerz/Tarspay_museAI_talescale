@@ -7,3 +7,5 @@ backend.log
 logs/
 __pycache__/
 *.pyc
+render_env.txt
+sheet_links_one_line.txt
