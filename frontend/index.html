@@ -175,8 +175,14 @@ async function getJSON(path){
 }
 
 async function logout(){
-  try{ await fetch(API_BASE + "/api/logout", {method:"POST"}); }catch(e){}
-  window.location.href = "/login";
+  const btn = document.getElementById("logoutBtn");
+  if(btn){ btn.disabled = true; btn.textContent = "Logging out…"; }
+  try{
+    await fetch(API_BASE + "/api/logout", {
+      method:"POST", credentials:"same-origin", cache:"no-store"
+    });
+  }catch(e){}
+  window.location.replace("/login");
 }
 
 function showError(msg){

@@ -23,7 +23,6 @@ No pip installs needed - Python standard library only.
 Secrets live in .env on this machine (see .env.example). Never commit .env.
 """
 
-import base64
 import hashlib
 import hmac
 import json
@@ -102,6 +101,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self._cors()
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         return self.wfile.write(data)
@@ -164,20 +164,10 @@ class Handler(BaseHTTPRequestHandler):
     def _dashboard_authorized(self):
         if not DASHBOARD_PASSWORD:
             return True
-        if self._session_id_from_cookie():
-            return True
-        # Basic auth is still accepted for API tools, but the browser is
-        # never challenged with a popup; it gets the /login page instead.
-        auth = self.headers.get("Authorization", "")
-        if not auth.startswith("Basic "):
-            return False
-        try:
-            user, _, password = base64.b64decode(auth[6:]).decode().partition(":")
-        except Exception:
-            return False
-        return hmac.compare_digest(user, DASHBOARD_USER) and hmac.compare_digest(
-            password, DASHBOARD_PASSWORD
-        )
+        # Only the frontend-login session cookie counts. Browser-cached
+        # Basic Auth credentials from the old popup must NOT log the user
+        # back in after Logout (that made Logout appear broken).
+        return bool(self._session_id_from_cookie())
 
     def _require_dashboard_auth(self):
         if self._dashboard_authorized():
