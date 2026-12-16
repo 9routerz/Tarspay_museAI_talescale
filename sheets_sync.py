@@ -31,6 +31,21 @@ SYNC_INTERVAL = 60  # seconds
 
 _lock = threading.Lock()
 _status = {"last_sync_at": None, "last_result": None, "last_error": None, "running": False}
+_wallet_sheets = {}  # normalized wallet number -> [sheet names], from last sync
+
+
+def normalize_number(v):
+    d = re.sub(r"\D", "", str(v or ""))
+    if d.startswith("92") and len(d) == 12:
+        d = "0" + d[2:]
+    if d.startswith("01"):
+        d = "03" + d[2:]
+    return d
+
+
+def sheet_name_for(wallet_number):
+    """Client sheet name(s) this wallet matched in, e.g. 'Waqar JC-B'."""
+    return ", ".join(_wallet_sheets.get(normalize_number(wallet_number), []))
 
 
 def load_settings():
@@ -126,6 +141,17 @@ def sync_once(client, mappers):
         result = json.loads(resp.read().decode() or "{}")
     if result.get("error"):
         raise ValueError(f"Apps Script error: {result['error']}")
+    # Remember which client sheet each wallet matched in, for the dashboard.
+    mapping = {}
+    for entry in result.get("report", []):
+        for num in entry.get("wallets", []):
+            names = mapping.setdefault(normalize_number(num), [])
+            if entry.get("sheet") and entry["sheet"] not in names:
+                names.append(entry["sheet"])
+    if mapping:
+        with _lock:
+            _wallet_sheets.clear()
+            _wallet_sheets.update(mapping)
     return result
 
 

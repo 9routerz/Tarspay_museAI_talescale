@@ -32,12 +32,15 @@ function doPost(e) {
     var report = [];
     (body.spreadsheet_ids || []).forEach(function (id) {
       var ss = SpreadsheetApp.openById(id);
-      var updated = 0, matched = 0;
+      var updated = 0, matched = 0, matchedWallets = [];
       ss.getSheets().forEach(function (sheet) {
         var r = syncSheet(sheet, wallets);
         updated += r.updated; matched += r.matched;
+        (r.wallets || []).forEach(function (n) {
+          if (matchedWallets.indexOf(n) === -1) matchedWallets.push(n);
+        });
       });
-      report.push({ sheet: ss.getName(), matched: matched, updated_rows: updated });
+      report.push({ sheet: ss.getName(), matched: matched, updated_rows: updated, wallets: matchedWallets });
     });
     return json({ ok: true, report: report });
   } catch (err) {
@@ -76,7 +79,7 @@ function syncSheet(sheet, wallets) {
     }
   });
 
-  var matched = 0, updated = 0;
+  var matched = 0, updated = 0, matchedWallets = [];
   Object.keys(rowsByNumber).forEach(function (num) {
     var idxs = rowsByNumber[num];
     // Zain's rule: ONLY Online status rows are updated. No Online row = skip.
@@ -90,6 +93,7 @@ function syncSheet(sheet, wallets) {
     }
     if (chosen === -1) return;
     matched++;
+    matchedWallets.push(String(wallets[num].wallet_number));
     var w = wallets[num];
     var limit = Number(w.monthly_limit) || 2000000;
     var received = Number(w.received_this_month) || 0;
@@ -101,7 +105,7 @@ function syncSheet(sheet, wallets) {
     sheet.getRange(sheetRow, colPct + 1).setValue(pct).setNumberFormat("0.0%");
     updated++;
   });
-  return { matched: matched, updated: updated };
+  return { matched: matched, updated: updated, wallets: matchedWallets };
 }
 
 function normalizeNumber(v) {

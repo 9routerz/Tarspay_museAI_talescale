@@ -87,21 +87,12 @@
         <th>Wallet number</th><th>Type</th><th>Status</th>
         <th class="num">Received this month</th>
         <th class="num">Remaining limit</th>
-        <th>Limit progress</th>
+        <th>Limit progress</th><th>Sheet</th>
       </tr></thead>
-      <tbody id="rows"><tr><td class="empty" colspan="6">Loading…</td></tr></tbody>
+      <tbody id="rows"><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
     </table>
   </div>
 
-  <div class="tabs">
-    <button id="tabDaily" onclick="toggleDaily()">Daily Statement</button>
-  </div>
-  <div class="panel" id="dailyPanel" style="display:none">
-    <table>
-      <thead><tr><th>Date</th><th>Wallet number</th><th>Type</th><th class="num">Received</th><th class="num">Paid out</th></tr></thead>
-      <tbody id="dailyRows"><tr><td class="empty" colspan="5">Loading…</td></tr></tbody>
-    </table>
-  </div>
 
   <div class="tabs">
     <button id="tabSheets" onclick="toggleSheets()">Google Sheets sync</button>
@@ -125,11 +116,11 @@
 // The backend logs in to Tarspay and returns live JSON.
 const API_BASE = ""; // same origin; or "http://127.0.0.1:8000" if frontend is elsewhere
 let wallets = [];
-let dailyLoaded = false;
 
 const esc = v => String(v ?? "—").replace(/[&<>"']/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => n == null || isNaN(Number(n)) ? "—" : Number(n).toLocaleString("en-US");
+const shortType = t => { const v=String(t??"").toLowerCase(); return v.includes("jazz") ? "JC" : v.includes("easy") || v.includes("easypaisa") ? "EP" : esc(t); };
 const pkr = n => n == null || isNaN(Number(n)) ? "—" : "PKR " + fmt(Math.round(Number(n)));
 
 async function getJSON(path){
@@ -150,7 +141,7 @@ function renderWallets(){
   const type = document.getElementById("typeFilter").value.toLowerCase();
   const status = document.getElementById("statusFilter").value;
   const list = wallets.filter(w =>
-    (!q || String(w.wallet_number ?? "").toLowerCase().includes(q)) &&
+    (!q || String(w.wallet_number ?? "").toLowerCase().includes(q) || String(w.sheet_name ?? "").toLowerCase().includes(q)) &&
     (!type || String(w.wallet_type ?? "").toLowerCase().includes(type)) &&
     (!status || (status === "Online" ? w.status === "Online" : w.status !== "Online")));
   document.getElementById("rows").innerHTML = list.length ? list.map(w => {
@@ -159,14 +150,15 @@ function renderWallets(){
     const on = w.status === "Online";
     return `<tr>
       <td><strong>${esc(w.wallet_number)}</strong></td>
-      <td>${esc(w.wallet_type)}</td>
+      <td>${shortType(w.wallet_type)}</td>
       <td><span class="pill ${on ? "on" : "off"}">${on ? "● Online" : esc(w.status)}</span></td>
       <td class="num">${fmt(w.received_this_month)}</td>
       <td class="num">${fmt(w.remaining_limit_this_month)}</td>
       <td><div class="bar ${usedPct >= 90 ? "hot" : ""}"><i style="width:${usedPct.toFixed(1)}%"></i></div>
           <div class="pct">${usedPct.toFixed(1)}% of ${fmt(limit)} used</div></td>
+      <td>${w.sheet_name ? `<span class="pill on">${esc(w.sheet_name)}</span>` : "—"}</td>
     </tr>`;
-  }).join("") : `<tr><td class="empty" colspan="6">Koi wallet match nahi hua.</td></tr>`;
+  }).join("") : `<tr><td class="empty" colspan="7">Koi wallet match nahi hua.</td></tr>`;
 }
 
 async function loadWallets(){
@@ -195,26 +187,6 @@ async function loadAccount(){
   }catch(e){ /* account name is optional decoration */ }
 }
 
-async function toggleDaily(){
-  const panel = document.getElementById("dailyPanel");
-  const btn = document.getElementById("tabDaily");
-  const open = panel.style.display === "none";
-  panel.style.display = open ? "block" : "none";
-  btn.classList.toggle("active", open);
-  if(!open || dailyLoaded) return;
-  try{
-    const data = await getJSON("/api/daily-statement");
-    const recs = data.records || [];
-    document.getElementById("dailyRows").innerHTML = recs.length ? recs.map(r => `<tr>
-      <td>${esc(r.date)}</td><td>${esc(r.wallet_number)}</td><td>${esc(r.wallet_type)}</td>
-      <td class="num">${fmt(r.received)}</td><td class="num">${fmt(r.paid_out)}</td></tr>`).join("")
-      : `<tr><td class="empty" colspan="5">Daily statement mein abhi koi record nahi aaya.</td></tr>`;
-    dailyLoaded = true;
-  }catch(e){
-    document.getElementById("dailyRows").innerHTML =
-      `<tr><td class="empty" colspan="5">Daily statement load nahi hua: ${esc(e.message)}</td></tr>`;
-  }
-}
 
 async function loadAll(manual){
   const btn = document.getElementById("refreshBtn");
@@ -222,7 +194,6 @@ async function loadAll(manual){
   try{ await loadWallets(); showError(""); }
   catch(e){ showError(e.message); }
   finally{ btn.disabled = false; }
-  if(manual) dailyLoaded = false;
 }
 
 async function postJSON(path, body){

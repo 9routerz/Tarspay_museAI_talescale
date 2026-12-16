@@ -149,7 +149,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(401, {"error": "missing or wrong X-API-Key"})
         try:
             raw = client.fetch(key)  # live Tarspay call, every request
-            return self._json(200, MAPPERS[key](raw))
+            result = MAPPERS[key](raw)
+            # Add client sheet reference (e.g. Waqar JC-B) to each row.
+            for row in result.get("wallets", []) + result.get("records", []):
+                row["sheet_name"] = sheets_sync.sheet_name_for(row.get("wallet_number"))
+            return self._json(200, result)
         except TarspayError as e:
             return self._json(502, {"error": str(e)})
         except Exception as e:
