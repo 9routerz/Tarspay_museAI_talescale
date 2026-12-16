@@ -16,7 +16,7 @@
     --amber:#d97706; --blue:#2563eb; --accent:#2563eb; --bar:#e2e8f0;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+  body{margin:0;overflow-x:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
   .wrap{max-width:1100px;margin:0 auto;padding:24px 18px 48px}
   header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
   h1{font-size:24px;margin:0}
@@ -60,7 +60,10 @@
   [data-theme="dark"] .icon-moon{display:none}
   [data-theme="light"] .icon-sun{display:none}
   @media(max-width:640px){
-    .wrap{padding:16px 12px 36px}
+    .wrap{padding:14px 10px 32px}
+    header{gap:10px}
+    .actions{margin-left:auto}
+    #refreshBtn{padding:9px 12px}
     h1{font-size:20px}
     .cards{grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
     .card{padding:12px 14px;border-radius:12px}
@@ -122,11 +125,10 @@
       <thead><tr>
         <th>Wallet number</th><th>Type</th><th>Status</th>
         <th class="num">Received this month</th>
-        <th class="num">Total limit</th>
         <th class="num">Remaining limit</th>
         <th>Limit progress</th><th>Sheet</th>
       </tr></thead>
-      <tbody id="rows"><tr><td class="empty" colspan="8">Loading…</td></tr></tbody>
+      <tbody id="rows"><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
     </table>
   </div>
 
@@ -193,13 +195,12 @@ function renderWallets(){
       <td data-label="Type">${shortType(w.wallet_type)}</td>
       <td data-label="Status"><span class="pill ${on ? "on" : "off"}">${on ? "● Online" : esc(w.status)}</span></td>
       <td class="num" data-label="Received">${fmt(w.received_this_month)}</td>
-      <td class="num" data-label="Total limit">${fmt(w.total_limit ?? w.monthly_limit ?? 2000000)}</td>
       <td class="num" data-label="Remaining">${fmt(w.remaining_limit_this_month)}</td>
       <td data-label="Limit progress"><div><div class="bar ${usedPct >= 90 ? "hot" : ""}"><i style="width:${usedPct.toFixed(1)}%"></i></div>
-          <div class="pct">${usedPct.toFixed(1)}% of ${fmt(limit)} used</div></td>
+          <div class="pct">${usedPct.toFixed(1)}% used</div></td>
       <td data-label="Sheet">${w.sheet_name ? `<span class="pill on">${esc(w.sheet_name)}</span>` : ""}</td>
     </tr>`;
-  }).join("") : `<tr><td class="empty" colspan="8">Koi wallet match nahi hua.</td></tr>`;
+  }).join("") : `<tr><td class="empty" colspan="7">Koi wallet match nahi hua.</td></tr>`;
 }
 
 async function loadWallets(){
