@@ -69,18 +69,17 @@
     .card{padding:12px 14px;border-radius:12px}
     .card .value{font-size:19px}
     .card .label{font-size:10px}
-    .toolbar{flex-direction:column}
-    .toolbar input,.toolbar select{width:100%;min-height:44px}
-    .panel{overflow:visible;background:transparent;border:0}
-    table{min-width:0}
-    thead{display:none}
-    tbody tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
-    tbody td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid var(--line);text-align:right}
-    tbody td:last-child{border-bottom:0}
-    tbody td::before{content:attr(data-label);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;text-align:left}
-    tbody td.empty{display:block;text-align:center}
-    tbody td.empty::before{content:""}
-    .bar{min-width:110px}
+    .toolbar{flex-wrap:nowrap}
+    .toolbar input{flex:1;min-width:0;min-height:42px}
+    .toolbar select{min-height:42px;padding:8px 6px;font-size:13px}
+    /* Mobile: keep the horizontal table (not portrait cards), compact to fit */
+    .panel{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{min-width:560px}
+    th,td{padding:8px 7px;font-size:12px;white-space:nowrap}
+    th{font-size:10px}
+    .pill{padding:2px 7px;font-size:11px}
+    .bar{min-width:64px}
+    .pct{font-size:11px}
     button{min-height:42px}
   }
 </style>
